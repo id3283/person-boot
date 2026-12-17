@@ -29,7 +29,8 @@ public class PersonController {
 
     @GetMapping("/api/persons/{id}")
     public Person getPersonById(@PathVariable Long id) {
-        return this.repository.findById(id).orElse(null);
+        // TODO: fix status code for not found
+        return this.service.getPersonById(id);
     }
 
     @PostMapping("/api/persons")

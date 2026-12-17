@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+
 import java.util.List;
 
 @Service
@@ -18,6 +19,10 @@ public class PersonService {
 
     public List<Person> getAllPeople() {
         return this.repository.findAll();
+    }
+
+    public Person getPersonById(Long id) {
+        return this.repository.findById(id).orElse(null);
     }
 
     public Person updatePersonById(Person newPerson, Long id) {
