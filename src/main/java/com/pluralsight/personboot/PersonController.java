@@ -1,5 +1,6 @@
 package com.pluralsight.personboot;
 
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,8 +21,10 @@ public class PersonController {
     }
 
     @GetMapping("/api/persons")
-    public List<Person> getAllPeople() {
-        return this.repository.findAll();
+    public ResponseEntity<List<Person>> getAllPeople() {
+        List<Person> people = this.service.getAllPeople();
+
+        return ResponseEntity.status(HttpStatus.I_AM_A_TEAPOT).body(people);
     }
 
     @GetMapping("/api/persons/{id}")
@@ -45,12 +48,6 @@ public class PersonController {
     public ResponseEntity<Person> updatePersonById(@RequestBody Person newPerson,
                                                    @PathVariable Long id) {
 
-        // Check if id exists, if not, bail out returning NOT_FOUND (404)
-        Person oldPerson = this.repository.findById(id).orElse(null);
-        if(oldPerson == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
         // If they did provide an ID in the new person object, and it
         // doesn't match the ID on the path variable... explode
         if(newPerson.getId() != null) {
@@ -65,12 +62,13 @@ public class PersonController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
-        oldPerson.setAge(newPerson.getAge());
-        oldPerson.setName(newPerson.getName());
-
-        Person savedPerson = this.repository.save(oldPerson);
-
-//        Person savedPerson = this.service.updatePersonById(newPerson, id);
+        Person savedPerson = null;
+        try {
+            savedPerson = this.service.updatePersonById(newPerson, id);
+        }
+        catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
 
         return ResponseEntity.status(HttpStatus.OK).body(savedPerson);
     }
