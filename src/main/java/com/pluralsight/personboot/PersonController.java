@@ -5,26 +5,32 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @RestController
 public class PersonController {
 
-    PersonRepository repository;
     PersonService service;
 
     @Autowired
-    public PersonController(PersonRepository repository, PersonService service) {
-        this.repository = repository;
+    public PersonController(PersonService service) {
         this.service = service;
     }
 
     @GetMapping("/api/persons")
-    public ResponseEntity<List<Person>> getAllPeople() {
-        List<Person> people = this.service.getAllPeople();
+    public ResponseEntity<List<Person>> getAllPeople(@RequestParam(name = "minAge", required = false) Integer minAge) {
+        if (minAge != null) {
+            List<Person> people = this.service.getPeopleByMinimumAge(minAge);
+            return ResponseEntity.status(HttpStatus.OK).body(people);
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(this.service.getAllPeople());
+    }
 
-        return ResponseEntity.status(HttpStatus.I_AM_A_TEAPOT).body(people);
+    @GetMapping("/api/persons/exists")
+    public boolean existsByName(@RequestParam(name = "name") String name) {
+        return this.service.existsByName(name);
     }
 
     @GetMapping("/api/persons/{id}")
@@ -34,13 +40,29 @@ public class PersonController {
     }
 
     @PostMapping("/api/persons")
-    public Person createPerson(@RequestBody Person person) {
-        return this.repository.save(person);
+    public ResponseEntity<Person> createPerson(@RequestBody Person person) {
+        if(person.getId() != null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        boolean nameExists = this.service.existsByName(person.getName());
+        if (nameExists) {
+             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That name already exists.");
+        }
+
+        Person createdPerson = this.service.createPerson(person);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdPerson);
     }
 
     @DeleteMapping("/api/persons/{id}")
     public ResponseEntity<Void> deletePersonById(@PathVariable Long id) {
-        this.repository.deleteById(id);
+        try {
+            this.service.deletePersonById(id);
+        }
+        catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 //        return ResponseEntity.noContent().build();
     }
